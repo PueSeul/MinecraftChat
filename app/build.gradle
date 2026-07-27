@@ -11,7 +11,7 @@ if (releaseKeystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.dudal.javachat"
+    namespace = "com.dudal.minecraftchat"
     compileSdk = 37
 
     defaultConfig {

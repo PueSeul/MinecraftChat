@@ -4,16 +4,14 @@ Minecraft Chat은 안드로이드에서 Minecraft Java 서버의 채팅과 접�
 
 ## 설치 방법
 
-기존 `Java Chat`이 설치돼 있다면 서명 키가 달라졌으므로 먼저 기존 앱을 삭제합니다.
-
-1. [Minecraft Chat v2.0 APK 다운로드](https://github.com/PueSeul/MinecraftChat/releases/download/v2.0/MinecraftChat-v2.0.apk)를 눌러 APK를 받습니다.
-2. 다운로드한 `MinecraftChat-v2.0.apk`를 실행합니다.
+1. [Minecraft Chat v2.1 APK 다운로드](https://github.com/PueSeul/MinecraftChat/releases/download/v2.1/MinecraftChat-v2.1.apk)를 눌러 APK를 받습니다.
+2. 다운로드한 `MinecraftChat-v2.1.apk`를 실행합니다.
 3. Android가 요청하면 브라우저 또는 파일 앱의 **이 출처의 앱 설치 허용**을 켜고 설치를 완료합니다.
 
 ADB로 설치하려면 다음 명령을 사용할 수 있습니다.
 
 ```powershell
-adb install -r MinecraftChat-v2.0.apk
+adb install -r MinecraftChat-v2.1.apk
 ```
 
 ## 사용 방법

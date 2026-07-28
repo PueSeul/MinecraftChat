@@ -15,4 +15,7 @@
     <string name="server_player_count_online">%1$d/%2$d</string>
     <string name="server_player_count_offline">-/-</string>
     <string name="server_status_offline">● 오프라인</string>
+    <string name="anvil_enchantment_cost">마법부여 비용: %1$d레벨</string>
+    <string name="book_page_indicator">%1$d/%2$d 페이지</string>
+    <string name="book_author">%1$s 작성</string>
 </resources>

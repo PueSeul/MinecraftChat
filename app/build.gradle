@@ -11,15 +11,15 @@ if (releaseKeystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.dudal.javachat"
+    namespace = "com.dudal.minecraftchat"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "com.dudal.javachat"
         minSdk = 26
         targetSdk = 37
-        versionCode = 11
-        versionName = "2.0"
+        versionCode = 12
+        versionName = "2.1"
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
 

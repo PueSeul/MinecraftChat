@@ -6,3 +6,7 @@
 *.iml
 *.jks
 *.keystore
+/device-*.png
+/device-*.xml
+/logs/
+/tools/

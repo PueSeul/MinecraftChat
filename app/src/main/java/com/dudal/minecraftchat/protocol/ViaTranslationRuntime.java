@@ -142,6 +142,7 @@ public final class ViaTranslationRuntime {
         platform.getConf().reload();
         manager.init();
         loader.load();
+        ItemIdentifiers26_2.initializeAndroidAssets(context);
 
         // Avoid ViaVersion's desktop-only Java runtime check while still
         // completing every mapping before Android can open a translated link.

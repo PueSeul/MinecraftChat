@@ -25,7 +25,9 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
-        <activity android:name="com.dudal.minecraftchat.ChatActivity" />
+        <activity
+            android:name="com.dudal.minecraftchat.ChatActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize" />
         <activity
             android:name="com.dudal.minecraftchat.MicrosoftLoginActivity"
             android:exported="false" />

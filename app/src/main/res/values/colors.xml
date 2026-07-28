@@ -9,6 +9,9 @@
     <color name="text_secondary">#AAB8AE</color>
     <color name="chat_presence">#D6C875</color>
     <color name="chat_server">#D7B6FF</color>
+    <color name="hud_health">#D77F86</color>
+    <color name="hud_hunger">#C7A06A</color>
+    <color name="hud_empty">#465149</color>
     <color name="ping_moderate">#F2D45C</color>
     <color name="ping_slow">#F2A65A</color>
     <color name="danger">#FF7878</color>

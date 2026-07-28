@@ -25,6 +25,18 @@ public final class ProfileSkin {
         }
     }
 
+    static boolean slim(GameProfile profile) {
+        if (profile == null) return false;
+        try {
+            Texture skin = profile.getTexture(TextureType.SKIN, false);
+            return skin != null
+                    && skin.getModel()
+                    == org.geysermc.mcprotocollib.auth.texture.TextureModel.SLIM;
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
     /** Only allow Mojang's texture CDN and upgrade its legacy HTTP URLs. */
     public static String safeUrl(String value) {
         if (value == null || value.isBlank()) {

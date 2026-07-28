@@ -34,6 +34,7 @@ final class PlayerTracker {
             if (actions.contains(PlayerListEntryAction.ADD_PLAYER) && entry.getProfile() != null) {
                 player.name = entry.getProfile().getName();
                 player.skinUrl = ProfileSkin.url(entry.getProfile());
+                player.slim = ProfileSkin.slim(entry.getProfile());
             }
             if (actions.contains(PlayerListEntryAction.UPDATE_LISTED)) {
                 player.listed = entry.isListed();
@@ -71,7 +72,7 @@ final class PlayerTracker {
                         ? player.name : player.displayName;
                 result.add(new PlayerView(
                         player.id, label, player.latency, player.skinUrl, player.showHat,
-                        player.name));
+                        player.name, player.slim));
             }
         }
         result.sort(Comparator.comparing(PlayerView::getName, String.CASE_INSENSITIVE_ORDER));
@@ -87,6 +88,7 @@ final class PlayerTracker {
         private boolean showHat = true;
         private int latency;
         private String skinUrl;
+        private boolean slim;
 
         private MutablePlayer(UUID id) {
             this.id = id;

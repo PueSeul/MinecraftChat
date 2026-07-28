@@ -48,7 +48,10 @@ public final class SkinHeadLoader implements AutoCloseable {
     private final ExecutorService downloadExecutor =
             BackgroundExecutors.fixed("skin-download", 2);
     private final LruCache<String, Bitmap> cache;
+    private final LruCache<String, Bitmap> fullSkinCache;
     private final Map<String, List<WeakReference<ImageView>>> waiting = new HashMap<>();
+    private final Map<String, List<WeakReference<FullSkinTarget>>>
+            fullSkinWaiting = new HashMap<>();
     private final Set<Future<?>> downloads = ConcurrentHashMap.newKeySet();
     private final int targetPixels;
     private final Bitmap fallback;
@@ -58,6 +61,12 @@ public final class SkinHeadLoader implements AutoCloseable {
         int cacheKb = Math.max(1024,
                 Math.min(8 * 1024, (int) (Runtime.getRuntime().maxMemory() / 1024 / 16)));
         cache = new LruCache<>(cacheKb) {
+            @Override
+            protected int sizeOf(String key, Bitmap bitmap) {
+                return Math.max(1, bitmap.getByteCount() / 1024);
+            }
+        };
+        fullSkinCache = new LruCache<>(cacheKb) {
             @Override
             protected int sizeOf(String key, Bitmap bitmap) {
                 return Math.max(1, bitmap.getByteCount() / 1024);
@@ -106,6 +115,56 @@ public final class SkinHeadLoader implements AutoCloseable {
             }
         });
         downloads.add(download);
+    }
+
+    public void loadFull(PlayerView player, FullSkinTarget target) {
+        if (player == null || target == null || closed) return;
+        String url = player.getSkinUrl();
+        String profileName = player.getProfileName();
+        String source = url != null ? url : lookupKey(profileName);
+        String key = source == null ? null : source + "#full";
+        target.onFullSkinLoading(key);
+        if (key == null) {
+            target.onFullSkinLoaded(key, null);
+            return;
+        }
+        Bitmap cached = fullSkinCache.get(key);
+        if (cached != null && !cached.isRecycled()) {
+            target.onFullSkinLoaded(key, cached);
+            return;
+        }
+        List<WeakReference<FullSkinTarget>> targets =
+                fullSkinWaiting.get(key);
+        if (targets != null) {
+            targets.add(new WeakReference<>(target));
+            return;
+        }
+        targets = new ArrayList<>();
+        targets.add(new WeakReference<>(target));
+        fullSkinWaiting.put(key, targets);
+        Future<?> download = downloadExecutor.submit(() -> {
+            String resolvedUrl = url != null
+                    ? url : resolveSkinUrl(profileName);
+            Bitmap skin = resolvedUrl == null
+                    ? null : downloadFullSkin(resolvedUrl);
+            if (!closed) mainHandler.post(() ->
+                    finishFullSkin(key, skin));
+        });
+        downloads.add(download);
+    }
+
+    private void finishFullSkin(String key, Bitmap skin) {
+        List<WeakReference<FullSkinTarget>> targets =
+                fullSkinWaiting.remove(key);
+        if (closed || targets == null) {
+            if (skin != null && !skin.isRecycled()) skin.recycle();
+            return;
+        }
+        if (skin != null) fullSkinCache.put(key, skin);
+        for (WeakReference<FullSkinTarget> reference : targets) {
+            FullSkinTarget target = reference.get();
+            if (target != null) target.onFullSkinLoaded(key, skin);
+        }
     }
 
     private void finish(String key, Bitmap head) {
@@ -273,6 +332,86 @@ public final class SkinHeadLoader implements AutoCloseable {
         }
     }
 
+    private static Bitmap downloadFullSkin(String url) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setConnectTimeout(5_000);
+            connection.setReadTimeout(7_000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(true);
+            connection.setRequestProperty("User-Agent", userAgent());
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                return null;
+            }
+            byte[] encoded = readLimited(connection, MAX_DOWNLOAD_BYTES);
+            if (encoded == null) return null;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(encoded, 0, encoded.length, bounds);
+            if (!validDimensions(bounds.outWidth, bounds.outHeight)) {
+                return null;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inScaled = false;
+            options.inSampleSize = BitmapSampling.preserveGrid(
+                    bounds.outWidth, bounds.outHeight, 64, 32);
+            Bitmap decoded = BitmapFactory.decodeByteArray(
+                    encoded, 0, encoded.length, options);
+            if (decoded == null) return null;
+            int scale = Math.max(1, decoded.getWidth() / 64);
+            Bitmap normalized = Bitmap.createBitmap(
+                    64, 64, Bitmap.Config.ARGB_8888);
+            normalized.setDensity(Bitmap.DENSITY_NONE);
+            Canvas canvas = new Canvas(normalized);
+            Paint paint = new Paint();
+            paint.setAntiAlias(false);
+            paint.setFilterBitmap(false);
+            boolean legacySkin = decoded.getHeight() <= 32 * scale;
+            canvas.drawBitmap(decoded,
+                    new Rect(0, 0, 64 * scale,
+                            Math.min(decoded.getHeight(), 64 * scale)),
+                    new Rect(0, 0, 64,
+                            Math.min(64, decoded.getHeight() / scale)),
+                    paint);
+            if (legacySkin) {
+                // Vanilla mirrors the shared right limb textures into the
+                // left limb locations when loading a legacy 64x32 skin.
+                drawMirroredLegacyPart(canvas, decoded, scale, paint,
+                        44, 20, 48, 32,
+                        36, 52, 40, 64);
+                drawMirroredLegacyPart(canvas, decoded, scale, paint,
+                        4, 20, 8, 32,
+                        20, 52, 24, 64);
+            }
+            decoded.recycle();
+            return normalized;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static void drawMirroredLegacyPart(
+            Canvas canvas, Bitmap source, int scale, Paint paint,
+            int sourceLeft, int sourceTop,
+            int sourceRight, int sourceBottom,
+            int destinationLeft, int destinationTop,
+            int destinationRight, int destinationBottom) {
+        Rect sourceRect = new Rect(
+                sourceLeft * scale, sourceTop * scale,
+                sourceRight * scale, sourceBottom * scale);
+        Rect destinationRect = new Rect(
+                destinationLeft, destinationTop,
+                destinationRight, destinationBottom);
+        canvas.save();
+        canvas.scale(-1F, 1F,
+                (destinationLeft + destinationRight) / 2F, 0F);
+        canvas.drawBitmap(source, sourceRect, destinationRect, paint);
+        canvas.restore();
+    }
+
     private static String userAgent() {
         return "MinecraftChat/" + BuildConfig.VERSION_NAME + " Android";
     }
@@ -345,6 +484,12 @@ public final class SkinHeadLoader implements AutoCloseable {
         }
         downloads.clear();
         waiting.clear();
+        fullSkinWaiting.clear();
         mainHandler.removeCallbacksAndMessages(null);
+    }
+
+    public interface FullSkinTarget {
+        void onFullSkinLoading(String key);
+        void onFullSkinLoaded(String key, Bitmap skin);
     }
 }
